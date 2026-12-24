@@ -1,0 +1,639 @@
+{
+  "_comment": "The parts of CluTerm that are specified here and tested against the spec. outstanding: what is not covered yet, from our own working notes.",
+  "statuses": [
+    "planned",
+    "specified",
+    "bound",
+    "converged",
+    "excluded"
+  ],
+  "surfaces": [
+    {
+      "id": "wire.frame.rs",
+      "name": "clud_protocol parse_frame / encode_frame / MAX_MESSAGE_SIZE, and the __fuzz_parse_frame consumed-bound oracle",
+      "status": "bound",
+      "spec": "CluSpec.Wire.Frame",
+      "obligations": [
+        "Clu.Wire.Frame.parse_classification",
+        "Clu.Wire.Frame.parse_encode",
+        "Clu.Wire.Frame.parse_frame_canonical",
+        "Clu.Wire.Frame.consumed_bounds",
+        "Clu.Wire.Frame.extension_stability",
+        "Clu.Wire.Frame.incomplete_live_after_header",
+        "Clu.Wire.Frame.doomed_prefix",
+        "Clu.Wire.Frame.incomplete_not_live",
+        "Clu.Wire.Frame.encode_length",
+        "Clu.Wire.Frame.encode_header_mod",
+        "Clu.Wire.Frame.encode_head",
+        "Clu.Wire.Frame.encode_breaks_roundtrip",
+        "Clu.Conformance.Frame.Verdict.ofParse_injective",
+        "Clu.Conformance.Frame.alphaRs_injective",
+        "Clu.Conformance.Frame.alphaRs_surjective"
+      ],
+      "fixture": "agent-rs/fixtures/wire/spec/frame.json",
+      "bindings": {
+        "agent-rs": "agent-rs/crates/clud-wire-vectors/tests/spec_frame.rs"
+      },
+      "outstanding": [
+        "item 6: encode_frame checks no cap, so parse_encode's hmax is an assumption about the caller: a payload past the receiver's cap leaves as a frame the receiver refuses, and the connection closes (encode_breaks_roundtrip). A reliability limit, and open; Conformance/Divergence.lean describes it.",
+        "item 7: MAX_MESSAGE_SIZE is edited in clud-protocol (lib.rs), the protocol source of truth, and rsMax in CluSpec/Wire/Frame.lean is a hand-written copy, not generated from it. The binding checks the copy (spec_frame.rs fixture_is_instantiated_at_max_message_size: frame.json's max, emitted from rsMax, equals MAX_MESSAGE_SIZE), so a drift is red, but an edit still needs both files."
+      ],
+      "stacks": [
+        "agent-rs"
+      ]
+    },
+    {
+      "id": "wire.frame.encode",
+      "name": "clu-client encodeFrame / sendFrame: the one frame encoder of the web dashboard and the terminal (KEY_SYNC_REQUEST included)",
+      "status": "bound",
+      "spec": "CluSpec.Wire.Frame",
+      "obligations": [
+        "Clu.Wire.Frame.parse_encode",
+        "Clu.Wire.Frame.parse_frame_canonical",
+        "Clu.Wire.Frame.encode_length",
+        "Clu.Wire.Frame.encode_header_mod",
+        "Clu.Wire.Frame.encode_head",
+        "Clu.Wire.Frame.encode_breaks_roundtrip",
+        "Clu.Conformance.Frame.alphaTsType_byte",
+        "Clu.Conformance.Frame.alphaTsType_exact"
+      ],
+      "fixture": "agent-rs/fixtures/wire/spec/frame.json",
+      "bindings": {
+        "clu-client": "app/__tests__/spec/frame.spec.test.ts",
+        "web dashboard": {
+          "na": "encodes only through clu-client encodeFrame (app/src/lib/wire-frame.ts re-exports it); scripts/spec-fence.ts flags every other big-endian u32 write call in app/ production sources, by call spelling (byte shifts and computed method names escape it)"
+        },
+        "terminal": {
+          "na": "encodes only through clu-client encodeFrame (@clu/wire-frame); scripts/spec-fence.ts flags every other big-endian u32 write call in terminal/ production sources, by call spelling (byte shifts and computed method names escape it)"
+        }
+      },
+      "outstanding": [
+        "item 6: encodeFrame checks no cap, so parse_encode's hmax is an assumption about the caller: a payload past the receiver's cap leaves as a frame the receiver refuses, and the connection closes (encode_breaks_roundtrip). A reliability limit, and open; Conformance/Divergence.lean describes it."
+      ],
+      "fence": "scripts/spec-fence.ts frame-encoder",
+      "stacks": [
+        "clu-client (web SDK)",
+        "web dashboard",
+        "terminal"
+      ]
+    },
+    {
+      "id": "wire.frame.decode",
+      "name": "clu-client takeFrame / FrameReader: the one frame decoder of the web dashboard, the terminal and the glasses app",
+      "status": "bound",
+      "spec": "CluSpec.Wire.Frame",
+      "obligations": [
+        "Clu.Wire.Frame.parse_classification",
+        "Clu.Wire.Frame.parse_frame_canonical",
+        "Clu.Wire.Frame.parse_encode",
+        "Clu.Wire.Frame.consumed_bounds",
+        "Clu.Wire.Frame.extension_stability",
+        "Clu.Wire.Frame.incomplete_live_after_header",
+        "Clu.Wire.Frame.doomed_prefix",
+        "Clu.Wire.Frame.incomplete_not_live",
+        "Clu.Conformance.Frame.Verdict.ofParse_injective"
+      ],
+      "fixture": "agent-rs/fixtures/wire/spec/frame.json",
+      "bindings": {
+        "clu-client": "app/__tests__/spec/frame.spec.test.ts",
+        "web dashboard": {
+          "na": "decodes only through clu-client takeFrame, by itself (useTerminalConnection processBinaryData, direct-carrier-inbound) or in a FrameReader (agentStatusConnection, and clu-client's handshake, key-sync and OPAQUE readers); scripts/spec-fence.ts flags every other big-endian u32 read call in app/ production sources, by call spelling. What each reader does with a refused length is app/__tests__/frame-length-cap.test.ts, stale-socket-frames.test.tsx and integration/direct-carrier-inbound.test.ts"
+        },
+        "terminal": {
+          "na": "decodes only through clu-client FrameReader (@clu/wire-frame); scripts/spec-fence.ts flags every other big-endian u32 read call in terminal/ production sources, by call spelling. A refused length closes the socket: terminal/tests/connection.test.ts"
+        },
+        "glasses app": {
+          "na": "decodes only through clu-client FrameReader (evenhub-app/src/account/web-client.ts re-exports it; evenhub-app/test/link-frame-cap.test.ts). scripts/spec-fence.ts does not scan evenhub-app/, so a second decoder there is left to review"
+        }
+      },
+      "outstanding": [
+        "item 4: the spec is one verdict on one buffer. The loop over it (append a chunk, take every whole frame, keep the rest) is tested in app/__tests__/wire-frame.test.ts, not specified (surface wire.stream-deframers).",
+        "item 7: SESSION_FRAME_MAX is a hand-written copy of rsMax, not generated; the binding compares it with the fixture's max, so a drift is red. PRE_SESSION_FRAME_MAX (64 KiB, for the replies that come before a session exists) is the web's own, smaller choice: every theorem holds for any max below 2^32, and no fixture is made at that one."
+      ],
+      "fence": "scripts/spec-fence.ts frame-decoder",
+      "stacks": [
+        "clu-client (web SDK)",
+        "web dashboard",
+        "terminal",
+        "glasses app"
+      ]
+    },
+    {
+      "id": "transport.sessiond-loopback-frame-codec",
+      "name": "sessiond loopback frame codec (clud-mux proto.rs encode/decode), the v8 exec frames, the v9 LIST stall block and the v11 PID_ENTRIES reply included",
+      "status": "bound",
+      "spec": "CluSpec.Mux.Proto",
+      "obligations": [
+        "Clu.Mux.Proto.decode_encode",
+        "Clu.Mux.Proto.decode_encode_wf",
+        "Clu.Mux.Proto.encode_injective",
+        "Clu.Mux.Proto.encodeChecked_ok_iff",
+        "Clu.Mux.Proto.encodeChecked_roundtrip",
+        "Clu.Mux.Proto.encodeChecked_refuses_long_string",
+        "Clu.Mux.Proto.encodeChecked_refuses_oversized",
+        "Clu.Mux.Proto.encodeChecked_kill",
+        "Clu.Mux.Proto.encodeChecked_write_plain",
+        "Clu.Mux.Proto.encodeChecked_createEnv_many",
+        "Clu.Mux.Proto.encodeChecked_entries_many",
+        "Clu.Mux.Proto.encodeChecked_entries_empties",
+        "Clu.Mux.Proto.encodeChecked_createEnv_empties",
+        "Clu.Mux.Proto.decode_prefix_incomplete",
+        "Clu.Mux.Proto.encode_prefix_incomplete",
+        "Clu.Mux.Proto.decode_extension",
+        "Clu.Mux.Proto.decode_consumed",
+        "Clu.Mux.Proto.decode_oversized_of_header",
+        "Clu.Mux.Proto.decode_oversized_iff",
+        "Clu.Mux.Proto.decode_truncated_zero_iff",
+        "Clu.Mux.Proto.decode_unknownOp_iff",
+        "Clu.Mux.Proto.decode_error_classification",
+        "Clu.Mux.Proto.decode_truncated_of_cut",
+        "Clu.Mux.Proto.rdStr_declared_past_remainder",
+        "Clu.Mux.Proto.decode_utf8Ok",
+        "Clu.Mux.Proto.decode_trailing",
+        "Clu.Mux.Proto.write_v3_layout",
+        "Clu.Mux.Proto.write_attr_op",
+        "Clu.Mux.Proto.helloOk_v4_body_prefix",
+        "Clu.Mux.Proto.helloOk_read_before_v5",
+        "Clu.Mux.Proto.helloOk_partial_build_version",
+        "Clu.Mux.Proto.decode_bool_lenient",
+        "Clu.Mux.Proto.decode_detach_ignores_req",
+        "Clu.Mux.Proto.bool_fields_lenient",
+        "Clu.Mux.Proto.canonical_breaks",
+        "Clu.Mux.Proto.entries_v6_layout",
+        "Clu.Mux.Proto.entries_v6_body_prefix",
+        "Clu.Mux.Proto.entries_v6_decodes_none",
+        "Clu.Mux.Proto.entries_ext_cut",
+        "Clu.Mux.Proto.encodeChecked_ext_many",
+        "Clu.Mux.Proto.encodeChecked_ext_empties",
+        "Clu.Mux.Proto.entries_v8_layout",
+        "Clu.Mux.Proto.entries_v8_body_prefix",
+        "Clu.Mux.Proto.entries_v8_decodes_no_stall",
+        "Clu.Mux.Proto.entries_stall_cut",
+        "Clu.Mux.Proto.encodeChecked_stall_without_ext",
+        "Clu.Mux.Proto.encodeChecked_stall_many",
+        "Clu.Mux.Proto.encodeChecked_stall_zeros",
+        "Clu.Conformance.Mux.Kind.name_injective",
+        "Clu.Conformance.Mux.render_injective",
+        "Clu.Conformance.Mux.Verdict.ofDecode_injective",
+        "Clu.Conformance.Mux.alphaRs_injective",
+        "Clu.Conformance.Mux.alphaRs_surjective",
+        "Clu.Conformance.Mux.alphaRsEnc_injective",
+        "Clu.Conformance.Mux.alphaRsEnc_surjective",
+        "Clu.Mux.Proto.encodeChecked_refuses_lenErr",
+        "Clu.Mux.Proto.encodeChecked_pidEntries_many",
+        "Clu.Mux.Proto.encodeChecked_pidEntries_empties"
+      ],
+      "fixture": "agent-rs/fixtures/wire/spec/mux_proto.json",
+      "bindings": {
+        "agent-rs": "agent-rs/crates/clud-wire-vectors/tests/spec_mux_proto.rs"
+      },
+      "outstanding": [
+        "item 7: the op table (opcodes, per-op layouts and classes, the since-version of each op), MAX_FRAME, PROTO_VERSION and MIN_COMPAT_VERSION are hand-written in proto.rs and in CluSpec/Mux/Proto.lean, not generated from protocol/*.json; the binding pins the constants and every op byte, but a table edit still needs both files.",
+        "item 6: two leniencies of decode, described in Conformance/Divergence.lean: a bool or EXIT flag is any nonzero byte, and a one-way request or event is read whatever req it carries (decode_bool_lenient, bool_fields_lenient, decode_detach_ignores_req, canonical_breaks; a vector for every bool field and every one-way and event op). So does WRITE_ATTR with an empty conn_id, which decodes as WRITE; the empty id is never a viewer (surface fsm.sessiond-viewer-slot).",
+        "statements: decode_trailing has one hypothesis more since v7, as it has one for HELLO_OK since v5: bytes after an ENTRIES reply without the v7 block are now that block, not ignored junk (the old reader's side is entries_read_before_v7).",
+        "statements: v9 (the input-stall signal) widened that hypothesis the same way: bytes after an ENTRIES reply that has the v7 block but no stall block are now the stall block (the old reader's side is entries_read_before_v9). EncErr and the binding's RsEncodeError have stallWithoutExt, the refusal of a stall block with no v7 block before it (encodeChecked_stall_without_ext).",
+        "item 3: the u16 count boundaries of EXEC_START's args and EXEC_ENTRIES' rows (65535 sent, 65536 refused) are covered by the generic count check (encodeChecked_refuses_lenErr, Val.lenErr) and the round trip, not by long vectors like those of CREATE_ENV's pairs, LIST's rows and PID_ENTRIES' first list."
+      ],
+      "stacks": [
+        "agent-rs"
+      ]
+    },
+    {
+      "id": "transport.sessiond-version-negotiation-and-per",
+      "name": "sessiond version negotiation and per-frame degradation (is_compatible, supports_attributed_write, upgrade gating, the v8 exec gate, the v9 LIST stall gate, the v10 SET_COLORS and v11 LIST_PIDS gates)",
+      "status": "bound",
+      "spec": "CluSpec.Mux.Proto",
+      "obligations": [
+        "Clu.Mux.Proto.isCompatible_iff",
+        "Clu.Mux.Proto.isCompatible_interval",
+        "Clu.Mux.Proto.isCompatible_window",
+        "Clu.Mux.Proto.gates_upward_closed",
+        "Clu.Mux.Proto.knownOps_mono",
+        "Clu.Mux.Proto.knownOps_floor",
+        "Clu.Mux.Proto.gates_match_table",
+        "Clu.Mux.Proto.version_safe_send",
+        "Clu.Mux.Proto.negotiated_compatible",
+        "Clu.Mux.Proto.frameFor_negotiated",
+        "Clu.Mux.Proto.version_safe_send_breaks",
+        "Clu.Mux.Proto.frameFor_none_iff",
+        "Clu.Mux.Proto.frameFor_degrades_only",
+        "Clu.Mux.Proto.frameFor_current",
+        "Clu.Mux.Proto.frameFor_req",
+        "Clu.Mux.Proto.daemon_reads_sent_frame",
+        "Clu.Mux.Proto.reqOf_reply",
+        "Clu.Mux.Proto.reqOf_not_reply",
+        "Clu.Mux.Proto.reqOfLegacy_breaks",
+        "Clu.Mux.Proto.opInfo_replies",
+        "Clu.Mux.Proto.dispatch_reply_op",
+        "Clu.Mux.Proto.dispatch_non_client",
+        "Clu.Mux.Proto.dispatch_reply",
+        "Clu.Mux.Proto.routing_end_to_end",
+        "Clu.Mux.Proto.routing_breaks_legacy",
+        "Clu.Mux.Proto.helloOk_read_before_v5",
+        "Clu.Mux.Proto.knownOps_v7",
+        "Clu.Mux.Proto.listExt_gate",
+        "Clu.Mux.Proto.listExt_gate_layout",
+        "Clu.Mux.Proto.entries_read_before_v7",
+        "Clu.Mux.Proto.dispatch_list_rows",
+        "Clu.Mux.Proto.pairExt_rows",
+        "Clu.Mux.Proto.pairExt_absent",
+        "Clu.Mux.Proto.list_end_to_end",
+        "Clu.Mux.Proto.listing_at",
+        "Clu.Mux.Proto.entries_read_before_v9",
+        "Clu.Mux.Proto.knownOps_v9",
+        "Clu.Mux.Proto.listStall_gate",
+        "Clu.Mux.Proto.pairStall_rows",
+        "Clu.Mux.Proto.pairStall_absent",
+        "Clu.Mux.Proto.stalls_at",
+        "Clu.Mux.Proto.execOps_gate",
+        "Clu.Mux.Proto.knownOps_v8",
+        "Clu.Mux.Proto.v8_ops",
+        "Clu.Mux.Proto.v8_ops_unknown_before_v8",
+        "Clu.Mux.Proto.exec_replies",
+        "Clu.Mux.Proto.gates_v10_v11",
+        "Clu.Mux.Proto.gates_match_table_v10_v11",
+        "Clu.Mux.Proto.knownOps_v10",
+        "Clu.Mux.Proto.knownOps_v11"
+      ],
+      "fixture": "agent-rs/fixtures/wire/spec/mux_proto.json",
+      "bindings": {
+        "agent-rs": "agent-rs/crates/clud-wire-vectors/tests/spec_mux_proto.rs"
+      },
+      "outstanding": [
+        "item 7: the op table (opcodes, per-op layouts and classes, the since-version of each op), MAX_FRAME, PROTO_VERSION and MIN_COMPAT_VERSION are hand-written in proto.rs and in CluSpec/Mux/Proto.lean, not generated from protocol/*.json; the binding pins the constants and every op byte, but a table edit still needs both files.",
+        "item 4: the previous release's decoder is modelled (layoutAt / decodeAt: ops newer than v are unknown, HELLO_OK ends at sessions before v5, ENTRIES at its rows before v7 and after its v7 block before v9) and checked against this build's decoder at v11 only; no vendored v3-v10 decoder is run. The v6 agent reading a v7+ LIST reply is entries_read_before_v7 in the spec and a hand-written v6 parse in proto.rs (entries_trailing_block_is_ignored_by_an_older_reader); the v7/v8 agent reading a v9 reply is entries_read_before_v9 and a hand-written v8 parse (entries_second_block_is_ignored_by_a_v8_reader); neither is a vendored older build.",
+        "statements: listExt_gate_layout covers the stall block: layoutAt v 0x84 is the current layout from v9, the rows and the v7 block from v7, and the rows alone before. A reader reads a block exactly when a daemon at its version sends it.",
+        "item 1: version_safe_send covers a daemon newer than this build only under the protocol's additive-bump rule (a bump adds ops, never changes a layout), which knownOps assumes and no theorem proves; the binding checks frame_for at v12, one past this build, and the real clamp (hello_accepting_newer), not a newer daemon.",
+        "item 4: the daemon's LIST rows are modelled as one list of (row, record, stall) triples (Oracle.rows, dispatch_list_rows), which is how registry.rs list_rows reads them; the OS probes that fill a record and a stall are not specified (surface transport.sessiond-foreground-probe).",
+        "item 1: client.rs write_frames (splitting input past MAX_FRAME into WRITE frames) is reviewed and unit-tested (write_frames_split_input_into_frames_that_fit), not specified.",
+        "item 4: DaemonInfo::is_stale_against and ensure_sessiond's adopt/skew policy (sessiond_link.rs, daemon_age) are not modelled; the upgrade attempt's v5 gate there is covered by review, and by frame_for's gate in the client it calls, not by a vector."
+      ],
+      "stacks": [
+        "agent-rs"
+      ]
+    },
+    {
+      "id": "fsm.sessiond-grid-arbiter",
+      "name": "sessiond grid arbiter: the resize lease (classify_resize), the keyboard rule (active_viewer), the grid with its 2x2 floor (grid_size, clamp_grid), the next owner (largest_viewer) and the capacity rule (admits_create)",
+      "status": "bound",
+      "spec": "CluSpec.Mux.Arbiter",
+      "obligations": [
+        "Clu.Mux.Arbiter.bytesLt_irrefl",
+        "Clu.Mux.Arbiter.bytesLt_trans",
+        "Clu.Mux.Arbiter.bytesLt_total",
+        "Clu.Mux.Arbiter.classify_owner",
+        "Clu.Mux.Arbiter.classify_grace_iff",
+        "Clu.Mux.Arbiter.classify_claim_iff",
+        "Clu.Mux.Arbiter.classify_suppress_iff",
+        "Clu.Mux.Arbiter.classify_claim_mono",
+        "Clu.Mux.Arbiter.activeEntry_top",
+        "Clu.Mux.Arbiter.activeEntry_eq_none",
+        "Clu.Mux.Arbiter.activeEntry_binding",
+        "Clu.Mux.Arbiter.activeViewer_perm",
+        "Clu.Mux.Arbiter.clampGrid_floor",
+        "Clu.Mux.Arbiter.clampGrid_of_ge",
+        "Clu.Mux.Arbiter.gridSize_floor",
+        "Clu.Mux.Arbiter.gridSize_typist",
+        "Clu.Mux.Arbiter.gridSize_eq_none",
+        "Clu.Mux.Arbiter.gridSize_le_owner",
+        "Clu.Mux.Arbiter.gridSize_le_follower",
+        "Clu.Mux.Arbiter.gridSize_attained",
+        "Clu.Mux.Arbiter.gridSize_sizeless_joins",
+        "Clu.Mux.Arbiter.gridSize_in_grace_joins",
+        "Clu.Mux.Arbiter.gridSize_perm",
+        "Clu.Mux.Arbiter.gridSize_stable",
+        "Clu.Mux.Arbiter.largestViewer_empty",
+        "Clu.Mux.Arbiter.largestViewer_mem",
+        "Clu.Mux.Arbiter.largestEntry_top",
+        "Clu.Mux.Arbiter.largestEntry_binding",
+        "Clu.Mux.Arbiter.largestViewer_perm",
+        "Clu.Mux.Arbiter.admitsCreate_iff",
+        "Clu.Mux.Arbiter.admitsCreate_mono",
+        "Clu.Conformance.MuxArbiter.lookup_ext_perm"
+      ],
+      "fixture": "agent-rs/fixtures/wire/spec/mux_arbiter.json",
+      "bindings": {
+        "agent-rs": "agent-rs/crates/clud-wire-vectors/tests/spec_mux_arbiter.rs",
+        "agent-rs tmux backend": {
+          "na": "retired: the tmux backend (clud-handler-session pty.rs, which called the functions bound here) was deleted with the clud-tmux crate and the CLUDCODE_NATIVE_MUX=0 escape hatch; sessiond is the only terminal backend"
+        }
+      },
+      "outstanding": [
+        "item 4: activeViewer, classifyResize and gridSize compare times, so what they say about who typed last, the lease and the join grace holds for times from one clock that does not go backwards: see fsm.sessiond-viewer-slot, whose registry reads it.",
+        "item 7: the arbiter's constants (RESIZE_OWNER_LEASE_MS, VIEWER_JOIN_GRACE_MS, MIN_GRID_DIM, MAX_CONCURRENT, RING_BUFFER_MAX, SCROLLBACK_LOG_BYTES) are hand-written in clud-mux and in CluSpec/Mux/{Arbiter,Ring}.lean, not generated from protocol/*.json; the binding pins each."
+      ],
+      "stacks": [
+        "agent-rs"
+      ]
+    },
+    {
+      "id": "fsm.sessiond-viewer-slot",
+      "name": "sessiond viewer slot state machine (SlotArbiter::step, next_wake) and the registry's settle timer: attach, detach, write, resize, the SIZE echo and the PTY resize",
+      "status": "bound",
+      "spec": "CluSpec.Mux.Slot",
+      "obligations": [
+        "Clu.Mux.Slot.fresh_inv",
+        "Clu.Mux.Slot.step_inv",
+        "Clu.Mux.Slot.trace_inv",
+        "Clu.Mux.Slot.run_inv",
+        "Clu.Mux.Slot.normalize_binds",
+        "Clu.Mux.Slot.sized_viewer_has_grid",
+        "Clu.Mux.Slot.apply_resize_iff",
+        "Clu.Mux.Slot.apply_echo_iff",
+        "Clu.Mux.Slot.apply_echo_payload",
+        "Clu.Mux.Slot.step_resize_echoed",
+        "Clu.Mux.Slot.step_effects_floor",
+        "Clu.Mux.Slot.step_echo_count",
+        "Clu.Mux.Slot.resize_never_creates_viewer",
+        "Clu.Mux.Slot.step_keys_sub",
+        "Clu.Mux.Slot.attach_records",
+        "Clu.Mux.Slot.attach_first_owns",
+        "Clu.Mux.Slot.resize_suppressed",
+        "Clu.Mux.Slot.resize_sizeless_owner_claims",
+        "Clu.Mux.Slot.resize_stores",
+        "Clu.Mux.Slot.resize_zero_ignored",
+        "Clu.Mux.Slot.detach_rests",
+        "Clu.Mux.Slot.detachViewer_last",
+        "Clu.Mux.Slot.detachViewer_owner",
+        "Clu.Mux.Slot.write_records",
+        "Clu.Mux.Slot.write_takes_grid",
+        "Clu.Mux.Slot.run_write_takes_grid",
+        "Clu.Mux.Slot.clock_step_back_freezes_grid",
+        "Clu.Mux.Slot.nextWake_grace",
+        "Clu.Mux.Slot.nextWake_deferred",
+        "Clu.Mux.Slot.nextWake_real",
+        "Clu.Mux.Slot.settled_until_wake",
+        "Clu.Mux.Slot.settle_settled",
+        "Clu.Mux.Slot.step_settled_or_deferred",
+        "Clu.Mux.Slot.grace_only_timer_breaks",
+        "Clu.Mux.Slot.attach_empty_refused",
+        "Clu.Mux.Slot.attach_viewers",
+        "Clu.Mux.Slot.step_no_empty",
+        "Clu.Mux.Slot.run_no_empty",
+        "Clu.Mux.Slot.trace_no_empty",
+        "Clu.Mux.Slot.reachable_no_empty_viewer",
+        "Clu.Mux.Slot.write_unattributed",
+        "Clu.Mux.Slot.unattributed_write_inert",
+        "Clu.Mux.Slot.unattributed_write_moves_nothing",
+        "Clu.Conformance.MuxArbiter.step_perm",
+        "Clu.Conformance.MuxArbiter.nextWake_perm"
+      ],
+      "fixture": "agent-rs/fixtures/wire/spec/mux_arbiter.json",
+      "bindings": {
+        "agent-rs": "agent-rs/crates/clud-wire-vectors/tests/spec_mux_arbiter.rs",
+        "agent-rs tmux backend": {
+          "na": "retired: the tmux SessionPtyManager (clud-handler-session pty.rs) and its unbound stateful glue (a tmux -C control client per viewed session, a settle timer armed at grace expiries only, the older write rule, no zero rule) were deleted with the clud-tmux crate and the CLUDCODE_NATIVE_MUX=0 escape hatch. grace_only_timer_breaks stays as the characterization of why a grace-only settle timer fails."
+        }
+      },
+      "outstanding": [
+        "item 4: the registry's glue around SlotArbiter::step (clud-mux registry.rs step_locked, arm_settle, settle) is replayed against every arbiter trace (registry.rs the_registry_follows_every_spec_trace: the state, the SIZE echo and the viewer count after each step) and unit-tested (the registry's settle-timer tests, a_follower_sized_by_resize_takes_the_grid_from_a_sizeless_owner, a_one_row_viewer_cannot_crash_the_session, an_empty_viewer_id_is_refused_so_an_unattributed_write_moves_nothing), not proved: performing the effects, attach refusing the empty id before it touches the slot (the arbiter refuses it too, and that is bound), the ring drain on first attach and last detach, and the viewer_count atomic (invariant I3 proper; the spec's echo invariant is the echo carrying the live count) set from the arbiter after every step. The convergence theorems assume the settle timer delivers a Settle at each wake: a pending timer is never cancelled, and when it fires (early or late) it recomputes and re-arms for the next wake; a stale one recomputes harmlessly.",
+        "item 4: the spec takes any event times. write_takes_grid (the viewer typing now sets the grid) and settled_until_wake assume a clock that does not go backwards, and clock_step_back_freezes_grid shows what a backward step would do. The registry reads one monotonic clock, under its lock (registry.rs monotonic_clock, step_locked); tests enforce that (the_arbiter_does_not_run_on_the_wall_clock, the_arbiter_clock_is_read_under_the_registry_lock, no_arbiter_time_comes_from_the_wall_clock), the spec does not. Two viewers' keystrokes in the same millisecond are a tie, which the larger id wins.",
+        "item 4: a PTY resize is assumed to succeed. The registry's resize task only logs a failed one, while the arbiter has already recorded that grid as applied, so it is not asked for again until the grid changes.",
+        "item 4: a RESIZE is taken as the viewer's own size and makes it binding, 80×24 included, though 80×24 is also what the session handler gives an ATTACH without a size. That a client only sends a size it measured is the clients' part: tested in the web app (terminal-fit-follows-box.test.tsx) and the terminal page (terminal/tests/viewport.test.ts), and the handler drops a RESIZE that does not give both dimensions (clud-handler-session tests/input_sequence.rs a_resize_without_both_dimensions_reports_no_size). Not specified.",
+        "item 6: which input counts as a WRITE event is decided before the arbiter (registry.rs scan_for_real_input: a terminal's focus reports and its mouse reports other than a press are not typing). It is unit-tested, not specified.",
+        "item 7: the arbiter's constants (RESIZE_OWNER_LEASE_MS, VIEWER_JOIN_GRACE_MS, MIN_GRID_DIM, MAX_CONCURRENT, RING_BUFFER_MAX, SCROLLBACK_LOG_BYTES) are hand-written in clud-mux and in CluSpec/Mux/{Arbiter,Ring}.lean, not generated from protocol/*.json; the binding pins each."
+      ],
+      "stacks": [
+        "agent-rs"
+      ]
+    },
+    {
+      "id": "transport.sessiond-replay-ring-and-scrollback-trim",
+      "name": "sessiond byte rings: the reconnect-replay RingBuffer (cap or singleton) and the scrollback log's trim (trim_log)",
+      "status": "bound",
+      "spec": "CluSpec.Mux.Ring",
+      "obligations": [
+        "Clu.Mux.Ring.push_bounded",
+        "Clu.Mux.Ring.push_fifo",
+        "Clu.Mux.Ring.push_fits",
+        "Clu.Mux.Ring.push_contents",
+        "Clu.Mux.Ring.evict_minimal",
+        "Clu.Mux.Ring.drain_spec",
+        "Clu.Mux.Ring.fromContents_contents",
+        "Clu.Mux.Ring.fromContents_bounded",
+        "Clu.Mux.Ring.trimLog_bounded",
+        "Clu.Mux.Ring.trimLog_suffix",
+        "Clu.Mux.Ring.trimLog_fits",
+        "Clu.Mux.Ring.trimLog_line_aligned",
+        "Clu.Mux.Ring.trimLog_first_newline"
+      ],
+      "fixture": "agent-rs/fixtures/wire/spec/mux_arbiter.json",
+      "bindings": {
+        "agent-rs": "agent-rs/crates/clud-wire-vectors/tests/spec_mux_arbiter.rs"
+      },
+      "outstanding": [
+        "item 7: the arbiter's constants (RESIZE_OWNER_LEASE_MS, VIEWER_JOIN_GRACE_MS, MIN_GRID_DIM, MAX_CONCURRENT, RING_BUFFER_MAX, SCROLLBACK_LOG_BYTES) are hand-written in clud-mux and in CluSpec/Mux/{Arbiter,Ring}.lean, not generated from protocol/*.json; the binding pins each."
+      ],
+      "stacks": [
+        "agent-rs"
+      ]
+    },
+    {
+      "id": "fsm.clumux-exec-op",
+      "name": "clumux exec op (P1): one command run to exactly one outcome — ExecMachine::step, next_wake and end_by, the REMOTE_EXEC mapping, and the in-process driver (pipe and PTY modes, ConPTY and a Job Object on Windows)",
+      "status": "bound",
+      "spec": "CluSpec.Mux.Exec",
+      "obligations": [
+        "Clu.Mux.Exec.start_inv",
+        "Clu.Mux.Exec.inv_step",
+        "Clu.Mux.Exec.inv_run",
+        "Clu.Mux.Exec.shaped_run",
+        "Clu.Mux.Exec.finish_last",
+        "Clu.Mux.Exec.run_ended_stable",
+        "Clu.Mux.Exec.stop_outcome_killed",
+        "Clu.Mux.Exec.natural_outcome_unkilled",
+        "Clu.Mux.Exec.kill_soft_when",
+        "Clu.Mux.Exec.kill_hard_due",
+        "Clu.Mux.Exec.contig_run",
+        "Clu.Mux.Exec.finish_records",
+        "Clu.Mux.Exec.finish_outcome",
+        "Clu.Mux.Exec.exited_exact",
+        "Clu.Mux.Exec.output_exact_open",
+        "Clu.Mux.Exec.output_exact",
+        "Clu.Mux.Exec.ending_step_emits_nothing",
+        "Clu.Mux.Exec.natural_incomplete_due",
+        "Clu.Mux.Exec.outDone_step",
+        "Clu.Mux.Exec.endBy_le_deadline",
+        "Clu.Mux.Exec.endBy_le_reap",
+        "Clu.Mux.Exec.endBy_le_cancel",
+        "Clu.Mux.Exec.ends_at_endBy",
+        "Clu.Mux.Exec.ends_after_deadline",
+        "Clu.Mux.Exec.late_spawn_ends",
+        "Clu.Mux.Exec.nextWake_le_endBy",
+        "Clu.Mux.Exec.timer_early_idle",
+        "Clu.Mux.Exec.control_ignores_output",
+        "Clu.Mux.Exec.firstCause_ignores_output",
+        "Clu.Mux.Exec.remoteExec_terminal",
+        "Clu.Mux.Exec.remoteExec_doneOk_iff",
+        "Clu.Mux.Exec.remoteExec_cancelled_iff",
+        "Clu.Mux.Exec.remoteExec_code",
+        "Clu.Mux.Exec.remoteExec_valid",
+        "Clu.Mux.Exec.remoteExec_code_collides",
+        "Clu.Mux.Exec.remoteExec_after_cancel_request",
+        "Clu.Mux.Exec.remoteExec_cancel_race_lost",
+        "Clu.Conformance.MuxExec.nextWake_fits",
+        "Clu.Conformance.MuxExec.endBy_fits",
+        "Clu.Conformance.MuxExec.remoteExec_code_fits",
+        "Clu.Conformance.MuxExec.off_fits"
+      ],
+      "fixture": "agent-rs/fixtures/wire/spec/mux_exec.json",
+      "bindings": {
+        "agent-rs": "agent-rs/crates/clud-wire-vectors/tests/spec_mux_exec.rs",
+        "agent-rs exec consumers": {
+          "na": "REMOTE_EXEC (clud-handler-cross-device), TMUX_EXEC 0x94 (clud-handler-system), MCP execute (clud-mcp-tools-batch-1 terminal.rs) and the scheduler (clud-bin scheduler_exec.rs) run every command through clud_mux::exec_run, which drives the machine bound above (in sessiond, or in process when no daemon runs execs) and takes each code from ExecOutcome::remote_exec, bound above. Their wiring is tested on real processes (clud-mux tests/exec_run.rs, each consumer's own tests, clud-handler-cross-device tests/remote_exec_over_real_ws.rs end to end), not by vectors."
+        }
+      },
+      "outstanding": [
+        "item 4: the driver (clud-session-pty src/exec/mod.rs: the spawn, the reads, the reap, the kills, the timer, the release after the end) is tested on real processes (tests/exec.rs: each outcome in both modes, the process group dead after a timeout or a cancel, a command ignoring the soft kill, a burst at exit, the cap, one ordered stream for stdout and stderr, a job holding the pipe and, on Linux, the terminal; tests/exec_windows.rs on the Windows lane), not bound by vectors. The theorems assume the driver feeds each observation with the time it handles it, sends Drained only after the reap with nothing pending, and fires the timer at each next_wake.",
+        "item 4: the op now runs in sessiond (clud-mux execs.rs, over v8) and crosses an in-place upgrade parked (exec_parkable / exec_resume); that path is tested on real processes (clud-mux tests/exec_op.rs, clud-bin tests/sessiond_live_upgrade.rs running_execs_cross_an_in_place_upgrade), not bound by vectors. Part 2b's runner (clud-mux exec_run.rs) follows a daemon exec across a dropped connection (re-watch by id, page the gap) and falls back to the same driver in process; tested on real processes (clud-mux tests/exec_run.rs), not bound by vectors.",
+        "item 4: a pipe-mode command's before_kill hook (the WSL reap) is awaited before the first kill, outside the machine's clock. The hook bounds its own time, but the end can come later than deadline + killGrace (or cancel + killGrace) by as long as it takes.",
+        "item 4: the runner has a sixth result, Lost (exec_run.rs RunOutcome::Lost: the daemon went away and the exec could not be found again, so how it ended is unknown), which REMOTE_EXEC reports as DONE_NOT_OK, code 1. One command, one of five outcomes is a theorem about the machine.",
+        "item 4: an exec that an upgraded daemon cannot take over ends Cancelled though nobody cancelled it. Its process group is killed first (execs.rs kill_untaken; tests/exec_review.rs a_takeover_that_fails_kills_the_command), with the hard kill alone. And the time an upgrade takes is measured on the wall clock (execs.rs import_from_upgrade), so a clock step during one moves the command's deadline by as much.",
+        "item 6: remoteExec_code_collides is a known difference, described in Divergence.lean's docstring and still open. The rest is settled: the cancel race is a positive FSM step (remoteExec_after_cancel_request, remoteExec_cancel_race_lost), a signal death is 128 + signal on every path (the no-tmux path and sh_path_signal_code_breaks are gone), and output has no cap.",
+        "item 7: the REMOTE_EXEC codes (124, 130, 1, 128 + signal) and the FSM table are hand-written in clud-session-pty, clud-remote-exec-fsm and CluSpec/Mux/Exec.lean, not generated from protocol/*.json; the binding pins each code and all 100 FSM pairs."
+      ],
+      "stacks": [
+        "agent-rs",
+        "agent-rs exec consumers"
+      ]
+    },
+    {
+      "id": "transport.sessiond-exec-registry",
+      "name": "sessiond exec registry (v8): EXEC_START / PAGE / WATCH / UNWATCH / CANCEL / LIST / TEXT, events only to subscribers, read-only watchers, retention and the upgrade handoff of running execs",
+      "status": "bound",
+      "spec": "CluSpec.Mux.Proto",
+      "obligations": [
+        "Clu.Mux.Proto.exec_never_a_session",
+        "Clu.Mux.Proto.exec_replies",
+        "Clu.Mux.Proto.v8_ops_unknown_before_v8",
+        "Clu.Mux.Proto.execOps_gate",
+        "Clu.Mux.Proto.dispatch_reply_op",
+        "Clu.Mux.Proto.routing_end_to_end"
+      ],
+      "fixture": "agent-rs/fixtures/wire/spec/mux_proto.json",
+      "bindings": {
+        "agent-rs": "agent-rs/crates/clud-wire-vectors/tests/spec_mux_proto.rs"
+      },
+      "outstanding": [
+        "item 4: the registry's behaviour beyond the reply to each request is tested on real processes, not modelled: events go only to a connection that started or watches the exec (tests/exec_op.rs a_connection_that_never_subscribed_gets_no_exec_event), a WATCH reply splits the stream at its `from` on a connection not yet subscribed (a_watcher_joins_mid_run_and_every_view_agrees), and on one already subscribed adds nothing to it, so no byte arrives twice (exec_review.rs a_watch_on_an_already_subscribed_connection_never_duplicates, raw_starter_rewatch_orders_around_the_reply, raw_watch_reply_splits_the_stream_exactly), nothing addressed to a session reaches an exec's terminal (nothing_typed_by_the_execs_id_reaches_its_terminal), retention and its spool files expire (an_ended_exec_expires_and_its_spool_files_go), an exec outlives its starter's connection (an_exec_outlives_the_connection_that_started_it), and running and ended execs cross an in-place upgrade (running_and_ended_execs_cross_a_simulated_upgrade; clud-bin sessiond_live_upgrade.rs running_execs_cross_an_in_place_upgrade).",
+        "item 7: the registry's limits (64 running, 128 retained, a 10-minute retention, a 4 GiB disk bound across spools, PAGE_MAX, REDRAW_TAIL, TEXT_TAIL, MAX_ID_LEN; the client's SUB_QUEUE_MAX) are hand-written in execs.rs and client.rs.",
+        "item 3: Clu.Mux.Proto.exec_never_a_session is model-level — it holds of the Oracle by construction (LIST and EXEC_LIST read disjoint fields). The evidence that the daemon keeps execs out of its session registry is the tests in item 4 (tests/exec_op.rs a_pipe_exec_streams_ends_and_pages_and_is_never_a_session, nothing_typed_by_the_execs_id_reaches_its_terminal).",
+        "item 4: the regression tests run on real processes in tests/exec_review.rs (the bad-descriptor import, a truncated segment, park/resume keeping the starter, a signal across an upgrade, the disk bound, the tick, a clean exit, a lagging subscriber) and clud-bin tests/sessiond_exec_spool.rs (a deferring start leaves the live spool)."
+      ],
+      "stacks": [
+        "agent-rs"
+      ]
+    },
+    {
+      "id": "transport.sessiond-exec-spool",
+      "name": "sessiond exec spool: offset-addressed retention and paging of an exec's output (Spool::push, page, evict_to, forget), a memory tail and 0600 segment files",
+      "status": "bound",
+      "spec": "CluSpec.Mux.Spool",
+      "obligations": [
+        "Clu.Mux.Spool.holds_empty",
+        "Clu.Mux.Spool.emitted_eq",
+        "Clu.Mux.Spool.holds_forget",
+        "Clu.Mux.Spool.holds_push",
+        "Clu.Mux.Spool.holds_run",
+        "Clu.Mux.Spool.holds_run_empty",
+        "Clu.Mux.Spool.page_start",
+        "Clu.Mux.Spool.page_exact",
+        "Clu.Mux.Spool.page_length_le",
+        "Clu.Mux.Spool.page_within",
+        "Clu.Mux.Spool.page_no_skip",
+        "Clu.Mux.Spool.page_gap_typed",
+        "Clu.Mux.Spool.page_full",
+        "Clu.Mux.Spool.pages_concat",
+        "Clu.Mux.Spool.chunk_page",
+        "Clu.Mux.Spool.push_emitted",
+        "Clu.Mux.Spool.push_first",
+        "Clu.Mux.Spool.first_mono_forget",
+        "Clu.Mux.Spool.first_mono_push",
+        "Clu.Mux.Spool.first_mono_run",
+        "Clu.Mux.Spool.push_keeps_under_quota",
+        "Clu.Mux.Spool.push_retained_le",
+        "Clu.Mux.Spool.push_first_aligned",
+        "Clu.Mux.Spool.push_evict_minimal",
+        "Clu.Mux.Spool.run_pages"
+      ],
+      "fixture": "agent-rs/fixtures/wire/spec/mux_spool.json",
+      "bindings": {
+        "agent-rs": "agent-rs/crates/clud-wire-vectors/tests/spec_mux_spool.rs"
+      },
+      "outstanding": [
+        "item 4: the storage under the abstraction — which bytes are in the memory tail and which in the segment files, the spill, a spill failure evicting to the memory tail, the snapshot across an in-place upgrade — is checked by the binding only through pages (each trace runs spilled at several memory sizes and, where the segment is 1 byte, memory-only), and by spool.rs's tests and tests/exec_op.rs (50 MB paged back with its SHA, 0600 files, removal on expiry); the file I/O itself is not modelled.",
+        "item 4: offsets and sizes are Nat in the spec and u64 in Rust; evict_to's saturating multiply can differ from the spec only within one segment of 2^64 bytes.",
+        "item 4: Spool::skip_to is not modelled. The daemon calls it only when output reaches the spool with a hole in its offsets, which the exec machine's contiguous chunks rule out (CluSpec.Mux.Exec); it then logs an error, evicts everything retained, moves first and emitted past the hole and goes on in memory only. After it `emitted` counts the hole, so emitted_eq, which says emitted is the length of what was pushed, no longer describes the spool. spool.rs tests it.",
+        "item 7: DEFAULT_QUOTA, DEFAULT_SEG and DEFAULT_MEM_CAP are hand-written in spool.rs and Spool.lean; the binding pins them."
+      ],
+      "stacks": [
+        "agent-rs"
+      ]
+    },
+    {
+      "id": "transport.sessiond-capture-text",
+      "name": "sessiond text capture: capture_text_rows — the last N logical lines of a terminal's scrollback and screen, soft-wrapped rows joined",
+      "status": "bound",
+      "spec": "CluSpec.Mux.Capture",
+      "obligations": [
+        "Clu.Mux.Capture.joinRows_flatten",
+        "Clu.Mux.Capture.joinRows_nowrap",
+        "Clu.Mux.Capture.trimEnd_spaces",
+        "Clu.Mux.Capture.trimEnd_last",
+        "Clu.Mux.Capture.captureText_length_le",
+        "Clu.Mux.Capture.captureText_suffix",
+        "Clu.Mux.Capture.captureText_all",
+        "Clu.Mux.Capture.captureText_last_nonblank",
+        "Clu.Mux.Capture.joinRows_hard",
+        "Clu.Mux.Capture.joinRows_soft",
+        "Clu.Mux.Capture.joinRows_last",
+        "Clu.Mux.Capture.lines_only_blanks_dropped"
+      ],
+      "fixture": "agent-rs/fixtures/wire/spec/mux_capture.json",
+      "bindings": {
+        "agent-rs": "agent-rs/crates/clud-wire-vectors/tests/spec_mux_capture.rs"
+      },
+      "outstanding": [
+        "item 4: reading the rows (text and soft-wrap flag) out of a replay of the exec's output is the VT emulator's (surface transport.sessiond-vt-grid, excluded) and clud-mux lib.rs capture_text's replay window (the newest TEXT_TAIL bytes, at most CAPTURE_MAX_ROWS rows), tested by tests/exec_op.rs, not specified."
+      ],
+      "stacks": [
+        "agent-rs"
+      ]
+    },
+    {
+      "id": "fsm.sessiond-input-stall",
+      "name": "sessiond's input-stall state (clud-mux stall.rs InputStall::observe): how long typed input has waited in a raw-mode terminal while the program consumed none of it (written - unread), the \"not responding\" signal LIST's v9 stall block carries",
+      "status": "bound",
+      "spec": "CluSpec.Mux.Stall",
+      "obligations": [
+        "Clu.Mux.Stall.observe_none",
+        "Clu.Mux.Stall.observe_idle",
+        "Clu.Mux.Stall.observe_not_raw",
+        "Clu.Mux.Stall.observe_empty",
+        "Clu.Mux.Stall.observe_first",
+        "Clu.Mux.Stall.observe_progress",
+        "Clu.Mux.Stall.observe_keeps",
+        "Clu.Mux.Stall.consumed_typing",
+        "Clu.Mux.Stall.observe_pos",
+        "Clu.Mux.Stall.observe_stalled",
+        "Clu.Mux.Stall.run_stuck",
+        "Clu.Mux.Stall.run_reading",
+        "Clu.Mux.Stall.run_quiet"
+      ],
+      "fixture": "agent-rs/fixtures/wire/spec/mux_stall.json",
+      "bindings": {
+        "agent-rs": "agent-rs/crates/clud-wire-vectors/tests/spec_mux_stall.rs"
+      },
+      "outstanding": [
+        "item 4: the looks it is fed are the kernel's (FIONREAD and ICANON on the terminal, saturation at n_tty's 4095 bytes on Linux; surface transport.sessiond-foreground-probe, excluded) and sessiond's count of bytes written (clud-session-pty CountingWriter, 1 KiB chunks; tested by a_slow_reader_of_a_large_paste_shows_it_consuming and input_queue_reports_raw_mode_and_unread_input), and when they are taken is LIST's stall probe batch (registry.rs probe_stalls, apart from the cwd / foreground batch), whose observation-under-lock order and unknown-on-overrun are reviewed and tested (registry.rs an_overrun_stall_probe_reads_unknown_not_zero, a_stuck_cwd_probe_does_not_hide_a_stall; clud-mux tests/input_stall.rs), not specified.",
+        "item 4: a look can miscount by a racing write: undercount (macOS: the kernel took a byte a moment before the writer counted it), which the never-lowered mark absorbs (observe_keeps; vector undercounted_look), or overcount (Linux: a keystroke counted as written while still in the flip buffer, unseen by FIONREAD), which would read as a read. For the latter the probe looks again 3 ms later before a running stall is restarted (clud-mux lib.rs STALL_RELOOK, InputStall::would_restart; unit-tested, and the live test that caught it on Linux), a probe policy outside the spec.",
+        "item 6: STALL_UNKNOWN (u64::MAX, an unmeasured stall) is pinned as Clu.Mux.Proto.stallUnknown in mux_proto.json's constants; the agent keeping the last known stall for it (clud-handler-session backend.rs KnownStalls, tested by an_unmeasured_stall_keeps_the_last_known) is not specified.",
+        "item 4: the time is a monotonic clock in ms (Rust Instant, spec Nat); a duration past u64::MAX ms, which Rust saturates, is not modelled.",
+        "item 6: the 5 s \"not responding\" threshold is the dashboard's (app/src/lib/inputStall.ts NOT_RESPONDING_MS), mirrored by the agent's push (clud-mux listing.rs stall_bucket, unit-tested), not specified; the web helper is vitest-tested, not bound."
+      ],
+      "stacks": [
+        "agent-rs"
+      ]
+    }
+  ]
+}

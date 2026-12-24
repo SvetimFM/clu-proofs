@@ -1,0 +1,17 @@
+{
+  "_comment": "GENERATED from CluSpec.Mux.Capture by `cd spec && lake exe clu-vectors --bless`. Do not hand-edit. Rows are [text (hex), wrapped]; `out` is captureText rows lines join, line by line (hex).",
+  "cases": [
+    {"join":true,"lines":10,"name":"joined","out":["6f6e65","616263646566","7468726565"],"rows":[["6f6e65",false],["61626364",true],["65662020",false],["74687265652020",false],["",false],["202020",false]]},
+    {"join":false,"lines":10,"name":"rows","out":["6f6e65","61626364","6566","7468726565"],"rows":[["6f6e65",false],["61626364",true],["65662020",false],["74687265652020",false],["",false],["202020",false]]},
+    {"join":true,"lines":2,"name":"last_two_joined","out":["616263646566","7468726565"],"rows":[["6f6e65",false],["61626364",true],["65662020",false],["74687265652020",false],["",false],["202020",false]]},
+    {"join":true,"lines":0,"name":"none_asked","out":[],"rows":[["6f6e65",false],["61626364",true],["65662020",false],["74687265652020",false],["",false],["202020",false]]},
+    {"join":true,"lines":5,"name":"last_row_wraps","out":["61626364"],"rows":[["6162",true],["6364",true]]},
+    {"join":true,"lines":5,"name":"wrapped_keeps_inner_spaces","out":["616220206364"],"rows":[["61622020",true],["636420",false]]},
+    {"join":true,"lines":5,"name":"all_blank","out":[],"rows":[["",false],["2020",false]]},
+    {"join":true,"lines":5,"name":"no_rows","out":[],"rows":[]},
+    {"join":false,"lines":5,"name":"utf8_trailing_space","out":["68c3a96c6c6f20e282ac","f09f9880"],"rows":[["68c3a96c6c6f20e282ac2020",false],["f09f9880",false]]},
+    {"join":true,"lines":5,"name":"blank_line_inside_kept","out":["61","","62"],"rows":[["61",false],["",false],["62",false],["",false]]},
+    {"join":true,"lines":3,"name":"exactly_n","out":["31","32","33"],"rows":[["31",false],["32",false],["33",false]]},
+    {"join":false,"lines":2,"name":"one_short","out":["32","33"],"rows":[["31",false],["32",false],["33",false]]}
+  ]
+}

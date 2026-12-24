@@ -1,0 +1,13 @@
+name = "remote-mcp"
+defaultTargets = ["RemoteMcp", "gen-vectors"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[lean_lib]]
+name = "RemoteMcp"
+
+[[lean_exe]]
+name = "gen-vectors"
+root = "Main"

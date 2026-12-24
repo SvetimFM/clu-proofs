@@ -1,0 +1,3 @@
+# Axioms clu-audit accepts beyond propext, Classical.choice and Quot.sound, one
+# fully qualified name per line. Empty by design: native_decide and bv_decide
+# would add Lean.ofReduceBool or a `_native` axiom, and neither is trusted.

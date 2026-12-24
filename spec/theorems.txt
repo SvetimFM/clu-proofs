@@ -1,0 +1,379 @@
+# Obligations checked by `lake exe clu-audit`: one fully qualified theorem per
+# line. Each must exist, be declared in CluSpec or KernelVectors, and depend
+# only on propext, Classical.choice and Quot.sound.
+#
+# Statements are API: deleting or weakening one needs a maintainer's sign-off and
+# an issue. This file lists names only, so what shows a change is split in two:
+#
+# * A deleted obligation shows up here.
+# * A changed one shows up in statements.txt, which `clu-audit --bless` writes
+#   and `clu-audit` compares: the statement as Lean elaborated it, and a digest
+#   of it together with every CluSpec and KernelVectors definition it rests on.
+#   A weakened statement, a definition changed underneath one, a redefined
+#   operator or name: each fails `clu-audit` until statements.txt is written
+#   again, and then stands in the pull request's diff.
+#
+# What no check here decides is whether a statement is the right one, or whether
+# a change to it is a weakening: a reader of that diff does. Two more limits. The
+# digest stops at Lean's own library, which lean-toolchain pins. And theorems not
+# listed here have no entry: their axioms are audited, their statements are not.
+
+# CluSpec.Wire.Frame (surfaces wire.frame.rs, wire.frame.encode, wire.frame.decode)
+Clu.Wire.Frame.parse_classification
+Clu.Wire.Frame.parse_encode
+Clu.Wire.Frame.parse_frame_canonical
+Clu.Wire.Frame.consumed_bounds
+Clu.Wire.Frame.extension_stability
+Clu.Wire.Frame.incomplete_live_after_header
+Clu.Wire.Frame.doomed_prefix
+Clu.Wire.Frame.incomplete_not_live
+Clu.Wire.Frame.encode_length
+Clu.Wire.Frame.encode_header_mod
+Clu.Wire.Frame.encode_head
+Clu.Wire.Frame.encode_breaks_roundtrip
+
+# CluSpec.Conformance.Abstraction (frame)
+Clu.Conformance.Frame.Verdict.ofParse_injective
+Clu.Conformance.Frame.alphaRs_injective
+Clu.Conformance.Frame.alphaRs_surjective
+Clu.Conformance.Frame.alphaTsType_byte
+Clu.Conformance.Frame.alphaTsType_exact
+
+# CluSpec.Mux.Proto (surfaces transport.sessiond-loopback-frame-codec,
+# transport.sessiond-version-negotiation-and-per)
+# codec: round trip, prefixes, trailing bytes, error classes, layouts
+Clu.Mux.Proto.decode_encode
+Clu.Mux.Proto.decode_encode_wf
+Clu.Mux.Proto.encode_injective
+Clu.Mux.Proto.encodeChecked_ok_iff
+Clu.Mux.Proto.encodeChecked_roundtrip
+Clu.Mux.Proto.encodeChecked_refuses_lenErr
+Clu.Mux.Proto.encodeChecked_refuses_long_string
+Clu.Mux.Proto.encodeChecked_refuses_oversized
+Clu.Mux.Proto.encodeChecked_kill
+Clu.Mux.Proto.encodeChecked_write_plain
+Clu.Mux.Proto.encodeChecked_createEnv_many
+Clu.Mux.Proto.encodeChecked_entries_many
+Clu.Mux.Proto.encodeChecked_entries_empties
+Clu.Mux.Proto.encodeChecked_pidEntries_many
+Clu.Mux.Proto.encodeChecked_pidEntries_empties
+Clu.Mux.Proto.encodeChecked_createEnv_empties
+Clu.Mux.Proto.decode_prefix_incomplete
+Clu.Mux.Proto.encode_prefix_incomplete
+Clu.Mux.Proto.decode_extension
+Clu.Mux.Proto.decode_consumed
+Clu.Mux.Proto.decode_oversized_of_header
+Clu.Mux.Proto.decode_oversized_iff
+Clu.Mux.Proto.decode_truncated_zero_iff
+Clu.Mux.Proto.decode_unknownOp_iff
+Clu.Mux.Proto.decode_error_classification
+Clu.Mux.Proto.decode_truncated_of_cut
+Clu.Mux.Proto.rdStr_declared_past_remainder
+Clu.Mux.Proto.decode_utf8Ok
+Clu.Mux.Proto.decode_trailing
+Clu.Mux.Proto.write_v3_layout
+Clu.Mux.Proto.write_attr_op
+Clu.Mux.Proto.helloOk_v4_body_prefix
+Clu.Mux.Proto.helloOk_read_before_v5
+Clu.Mux.Proto.helloOk_partial_build_version
+Clu.Mux.Proto.decode_bool_lenient
+Clu.Mux.Proto.decode_detach_ignores_req
+Clu.Mux.Proto.bool_fields_lenient
+Clu.Mux.Proto.canonical_breaks
+# v7: ENTRIES' extension block (fg, activity_at, fg_cwd per row)
+Clu.Mux.Proto.entries_v6_layout
+Clu.Mux.Proto.entries_v6_body_prefix
+Clu.Mux.Proto.entries_read_before_v7
+Clu.Mux.Proto.entries_v6_decodes_none
+Clu.Mux.Proto.entries_ext_cut
+Clu.Mux.Proto.encodeChecked_ext_many
+Clu.Mux.Proto.encodeChecked_ext_empties
+# v9 (the "not responding" signal): ENTRIES' stall block after the v7 block
+Clu.Mux.Proto.entries_v8_layout
+Clu.Mux.Proto.entries_v8_body_prefix
+Clu.Mux.Proto.entries_read_before_v9
+Clu.Mux.Proto.entries_v8_decodes_no_stall
+Clu.Mux.Proto.entries_stall_cut
+Clu.Mux.Proto.encodeChecked_stall_without_ext
+Clu.Mux.Proto.encodeChecked_stall_many
+Clu.Mux.Proto.encodeChecked_stall_zeros
+# versions: the window, the gates, the emission gate (frame_for)
+Clu.Mux.Proto.isCompatible_iff
+Clu.Mux.Proto.isCompatible_interval
+Clu.Mux.Proto.isCompatible_window
+Clu.Mux.Proto.gates_upward_closed
+Clu.Mux.Proto.gates_v10_v11
+Clu.Mux.Proto.knownOps_mono
+Clu.Mux.Proto.knownOps_floor
+Clu.Mux.Proto.gates_match_table
+Clu.Mux.Proto.gates_match_table_v10_v11
+Clu.Mux.Proto.knownOps_v10
+Clu.Mux.Proto.knownOps_v11
+Clu.Mux.Proto.version_safe_send
+Clu.Mux.Proto.negotiated_compatible
+Clu.Mux.Proto.frameFor_negotiated
+Clu.Mux.Proto.version_safe_send_breaks
+Clu.Mux.Proto.frameFor_none_iff
+Clu.Mux.Proto.frameFor_degrades_only
+Clu.Mux.Proto.frameFor_current
+Clu.Mux.Proto.frameFor_req
+Clu.Mux.Proto.daemon_reads_sent_frame
+Clu.Mux.Proto.knownOps_v7
+Clu.Mux.Proto.listExt_gate
+Clu.Mux.Proto.listExt_gate_layout
+Clu.Mux.Proto.knownOps_v9
+Clu.Mux.Proto.listStall_gate
+# reply routing (req_of) and the daemon's reply to each request
+Clu.Mux.Proto.reqOf_reply
+Clu.Mux.Proto.reqOf_not_reply
+Clu.Mux.Proto.reqOfLegacy_breaks
+Clu.Mux.Proto.opInfo_replies
+Clu.Mux.Proto.dispatch_reply_op
+Clu.Mux.Proto.dispatch_non_client
+Clu.Mux.Proto.dispatch_reply
+Clu.Mux.Proto.routing_end_to_end
+Clu.Mux.Proto.routing_breaks_legacy
+# the LIST reply's rows, paired with their v7 extension (pair_ext) and their
+# v9 stall (pair_stall)
+Clu.Mux.Proto.dispatch_list_rows
+Clu.Mux.Proto.pairExt_rows
+Clu.Mux.Proto.pairExt_absent
+Clu.Mux.Proto.list_end_to_end
+Clu.Mux.Proto.listing_at
+Clu.Mux.Proto.pairStall_rows
+Clu.Mux.Proto.pairStall_absent
+Clu.Mux.Proto.stalls_at
+# v8: the exec op — its gate, what an older peer knows, an exec is never a session
+Clu.Mux.Proto.execOps_gate
+Clu.Mux.Proto.knownOps_v8
+Clu.Mux.Proto.v8_ops
+Clu.Mux.Proto.v8_ops_unknown_before_v8
+Clu.Mux.Proto.exec_never_a_session
+Clu.Mux.Proto.exec_replies
+
+# CluSpec.Conformance.Abstraction (sessiond)
+Clu.Conformance.Mux.Kind.name_injective
+Clu.Conformance.Mux.render_injective
+Clu.Conformance.Mux.Verdict.ofDecode_injective
+Clu.Conformance.Mux.alphaRs_injective
+Clu.Conformance.Mux.alphaRs_surjective
+Clu.Conformance.Mux.alphaRsEnc_injective
+Clu.Conformance.Mux.alphaRsEnc_surjective
+
+# CluSpec.Mux.Arbiter (surface fsm.sessiond-grid-arbiter)
+Clu.Mux.Arbiter.bytesLt_irrefl
+Clu.Mux.Arbiter.bytesLt_trans
+Clu.Mux.Arbiter.bytesLt_total
+Clu.Mux.Arbiter.classify_owner
+Clu.Mux.Arbiter.classify_grace_iff
+Clu.Mux.Arbiter.classify_claim_iff
+Clu.Mux.Arbiter.classify_suppress_iff
+Clu.Mux.Arbiter.classify_claim_mono
+Clu.Mux.Arbiter.activeEntry_top
+Clu.Mux.Arbiter.activeEntry_eq_none
+Clu.Mux.Arbiter.activeEntry_binding
+Clu.Mux.Arbiter.activeViewer_perm
+Clu.Mux.Arbiter.clampGrid_floor
+Clu.Mux.Arbiter.clampGrid_of_ge
+Clu.Mux.Arbiter.gridSize_floor
+Clu.Mux.Arbiter.gridSize_typist
+Clu.Mux.Arbiter.gridSize_eq_none
+Clu.Mux.Arbiter.gridSize_le_owner
+Clu.Mux.Arbiter.gridSize_le_follower
+Clu.Mux.Arbiter.gridSize_attained
+Clu.Mux.Arbiter.gridSize_sizeless_joins
+Clu.Mux.Arbiter.gridSize_in_grace_joins
+Clu.Mux.Arbiter.gridSize_perm
+Clu.Mux.Arbiter.gridSize_stable
+Clu.Mux.Arbiter.largestViewer_empty
+Clu.Mux.Arbiter.largestViewer_mem
+Clu.Mux.Arbiter.largestEntry_top
+Clu.Mux.Arbiter.largestEntry_binding
+Clu.Mux.Arbiter.largestViewer_perm
+Clu.Mux.Arbiter.admitsCreate_iff
+Clu.Mux.Arbiter.admitsCreate_mono
+
+# CluSpec.Mux.Slot (surface fsm.sessiond-viewer-slot)
+# the slot invariants (`Inv` in SlotProofs.lean states each), kept by every step
+Clu.Mux.Slot.fresh_inv
+Clu.Mux.Slot.step_inv
+Clu.Mux.Slot.trace_inv
+Clu.Mux.Slot.run_inv
+Clu.Mux.Slot.normalize_binds
+Clu.Mux.Slot.sized_viewer_has_grid
+# the echo condition and the effects
+Clu.Mux.Slot.apply_resize_iff
+Clu.Mux.Slot.apply_echo_iff
+Clu.Mux.Slot.apply_echo_payload
+Clu.Mux.Slot.step_resize_echoed
+Clu.Mux.Slot.step_effects_floor
+Clu.Mux.Slot.step_echo_count
+# ATTACH, RESIZE, DETACH and WRITE postconditions; a zero size is ignored
+Clu.Mux.Slot.resize_never_creates_viewer
+Clu.Mux.Slot.step_keys_sub
+Clu.Mux.Slot.attach_records
+Clu.Mux.Slot.attach_first_owns
+Clu.Mux.Slot.resize_suppressed
+Clu.Mux.Slot.resize_sizeless_owner_claims
+Clu.Mux.Slot.resize_stores
+Clu.Mux.Slot.resize_zero_ignored
+Clu.Mux.Slot.detach_rests
+Clu.Mux.Slot.detachViewer_last
+Clu.Mux.Slot.detachViewer_owner
+Clu.Mux.Slot.write_records
+# the viewer typing now sets the grid, on a clock that never goes backwards
+Clu.Mux.Slot.write_takes_grid
+Clu.Mux.Slot.run_write_takes_grid
+Clu.Mux.Slot.clock_step_back_freezes_grid
+# convergence with the settle timer, and why a timer armed only at the end of a
+# join grace does not converge
+Clu.Mux.Slot.nextWake_grace
+Clu.Mux.Slot.nextWake_deferred
+Clu.Mux.Slot.nextWake_real
+Clu.Mux.Slot.settled_until_wake
+Clu.Mux.Slot.settle_settled
+Clu.Mux.Slot.step_settled_or_deferred
+Clu.Mux.Slot.grace_only_timer_breaks
+# the empty id is never a viewer, so an unattributed WRITE changes nothing
+Clu.Mux.Slot.attach_empty_refused
+Clu.Mux.Slot.attach_viewers
+Clu.Mux.Slot.step_no_empty
+Clu.Mux.Slot.run_no_empty
+Clu.Mux.Slot.trace_no_empty
+Clu.Mux.Slot.reachable_no_empty_viewer
+Clu.Mux.Slot.write_unattributed
+Clu.Mux.Slot.unattributed_write_inert
+Clu.Mux.Slot.unattributed_write_moves_nothing
+
+# CluSpec.Mux.Ring (surface transport.sessiond-replay-ring-and-scrollback-trim)
+Clu.Mux.Ring.push_bounded
+Clu.Mux.Ring.push_fifo
+Clu.Mux.Ring.push_fits
+Clu.Mux.Ring.push_contents
+Clu.Mux.Ring.evict_minimal
+Clu.Mux.Ring.drain_spec
+Clu.Mux.Ring.fromContents_contents
+Clu.Mux.Ring.fromContents_bounded
+Clu.Mux.Ring.trimLog_bounded
+Clu.Mux.Ring.trimLog_suffix
+Clu.Mux.Ring.trimLog_fits
+Clu.Mux.Ring.trimLog_line_aligned
+Clu.Mux.Ring.trimLog_first_newline
+
+# CluSpec.Conformance.Abstraction (sessiond arbiter and slot: the viewer map)
+Clu.Conformance.MuxArbiter.lookup_ext_perm
+Clu.Conformance.MuxArbiter.step_perm
+Clu.Conformance.MuxArbiter.nextWake_perm
+
+# CluSpec.Mux.Exec (surface fsm.clumux-exec-op). I1 to I8 are the contract's
+# invariants, listed at the top of Exec.lean.
+# the invariant every reachable state keeps
+Clu.Mux.Exec.start_inv
+Clu.Mux.Exec.inv_step
+Clu.Mux.Exec.inv_run
+# I1 one ending and I6 tree kill: the shape of every trace's effects
+Clu.Mux.Exec.shaped_run
+Clu.Mux.Exec.finish_last
+Clu.Mux.Exec.run_ended_stable
+Clu.Mux.Exec.stop_outcome_killed
+Clu.Mux.Exec.natural_outcome_unkilled
+Clu.Mux.Exec.kill_soft_when
+Clu.Mux.Exec.kill_hard_due
+# I2 contiguous offsets
+Clu.Mux.Exec.contig_run
+Clu.Mux.Exec.finish_records
+# I3 exit fidelity: the outcome is the contract's first cause
+Clu.Mux.Exec.finish_outcome
+Clu.Mux.Exec.exited_exact
+# I4 completeness after the reap
+Clu.Mux.Exec.output_exact_open
+Clu.Mux.Exec.output_exact
+Clu.Mux.Exec.ending_step_emits_nothing
+Clu.Mux.Exec.natural_incomplete_due
+Clu.Mux.Exec.outDone_step
+# I5 bounded completion
+Clu.Mux.Exec.endBy_le_deadline
+Clu.Mux.Exec.endBy_le_reap
+Clu.Mux.Exec.endBy_le_cancel
+Clu.Mux.Exec.ends_at_endBy
+Clu.Mux.Exec.ends_after_deadline
+Clu.Mux.Exec.late_spawn_ends
+Clu.Mux.Exec.nextWake_le_endBy
+Clu.Mux.Exec.timer_early_idle
+# I8 no sentinels
+Clu.Mux.Exec.control_ignores_output
+Clu.Mux.Exec.firstCause_ignores_output
+# the REMOTE_EXEC mapping; what it cannot say; what the replaced paths do
+Clu.Mux.Exec.remoteExec_terminal
+Clu.Mux.Exec.remoteExec_doneOk_iff
+Clu.Mux.Exec.remoteExec_cancelled_iff
+Clu.Mux.Exec.remoteExec_code
+Clu.Mux.Exec.remoteExec_valid
+Clu.Mux.Exec.remoteExec_code_collides
+Clu.Mux.Exec.remoteExec_after_cancel_request
+Clu.Mux.Exec.remoteExec_cancel_race_lost
+
+# CluSpec.Conformance.Abstraction (the exec machine: u64 numbers)
+Clu.Conformance.MuxExec.nextWake_fits
+Clu.Conformance.MuxExec.endBy_fits
+Clu.Conformance.MuxExec.remoteExec_code_fits
+Clu.Conformance.MuxExec.off_fits
+
+# CluSpec.Mux.Spool (surface transport.sessiond-exec-spool)
+# the invariant: the spool retains a suffix of exactly the bytes pushed
+Clu.Mux.Spool.holds_empty
+Clu.Mux.Spool.emitted_eq
+Clu.Mux.Spool.holds_forget
+Clu.Mux.Spool.holds_push
+Clu.Mux.Spool.holds_run
+Clu.Mux.Spool.holds_run_empty
+# pages: exact slices, never across a gap, never short inside what is retained
+Clu.Mux.Spool.page_start
+Clu.Mux.Spool.page_exact
+Clu.Mux.Spool.page_length_le
+Clu.Mux.Spool.page_within
+Clu.Mux.Spool.page_no_skip
+Clu.Mux.Spool.page_gap_typed
+Clu.Mux.Spool.page_full
+Clu.Mux.Spool.pages_concat
+Clu.Mux.Spool.chunk_page
+# first_retained_offset: monotone; eviction only past the quota, to a segment boundary, minimal
+Clu.Mux.Spool.push_emitted
+Clu.Mux.Spool.push_first
+Clu.Mux.Spool.first_mono_forget
+Clu.Mux.Spool.first_mono_push
+Clu.Mux.Spool.first_mono_run
+Clu.Mux.Spool.push_keeps_under_quota
+Clu.Mux.Spool.push_retained_le
+Clu.Mux.Spool.push_first_aligned
+Clu.Mux.Spool.push_evict_minimal
+Clu.Mux.Spool.run_pages
+
+# CluSpec.Mux.Capture (surface transport.sessiond-capture-text)
+Clu.Mux.Capture.joinRows_flatten
+Clu.Mux.Capture.joinRows_nowrap
+Clu.Mux.Capture.joinRows_hard
+Clu.Mux.Capture.joinRows_soft
+Clu.Mux.Capture.joinRows_last
+Clu.Mux.Capture.trimEnd_spaces
+Clu.Mux.Capture.trimEnd_last
+Clu.Mux.Capture.lines_only_blanks_dropped
+Clu.Mux.Capture.captureText_length_le
+Clu.Mux.Capture.captureText_suffix
+Clu.Mux.Capture.captureText_all
+Clu.Mux.Capture.captureText_last_nonblank
+
+# CluSpec.Mux.Stall (surface fsm.sessiond-input-stall; the "not responding" signal)
+Clu.Mux.Stall.observe_none
+Clu.Mux.Stall.observe_idle
+Clu.Mux.Stall.observe_not_raw
+Clu.Mux.Stall.observe_empty
+Clu.Mux.Stall.observe_first
+Clu.Mux.Stall.observe_progress
+Clu.Mux.Stall.observe_keeps
+Clu.Mux.Stall.consumed_typing
+Clu.Mux.Stall.observe_pos
+Clu.Mux.Stall.observe_stalled
+Clu.Mux.Stall.run_stuck
+Clu.Mux.Stall.run_reading
+Clu.Mux.Stall.run_quiet
